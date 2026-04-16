@@ -1,0 +1,19 @@
+{
+  "name": "project",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Diploma project: clothing selection web app",
+  "scripts": {
+    "dev": "npm run dev -w @app/backend & npm run dev -w @app/frontend",
+    "dev:backend": "npm run dev -w @app/backend",
+    "dev:frontend": "npm run dev -w @app/frontend",
+    "build": "npm run build -w @app/backend && npm run build -w @app/frontend",
+    "test": "npm test -w @app/backend && npm test -w @app/frontend"
+  },
+  "workspaces": [
+    "apps/*"
+  ],
+  "keywords": [],
+  "author": "",
+  "license": "ISC"
+}
