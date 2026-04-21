@@ -1,6 +1,8 @@
 exports.shorthands = undefined;
 
 exports.up = (pgm) => {
+  const sqlString = (value) => `'${String(value).replace(/'/g, "''")}'`;
+
   const products = [
     {
       title: "Худи базовое",
@@ -62,11 +64,11 @@ exports.up = (pgm) => {
   for (const p of products) {
     pgm.sql(
       `insert into products (title, description, type, season, style, color, price, image_url)
-       values (${pgm.literal(p.title)}, ${pgm.literal(p.description)}, ${pgm.literal(
-        p.type
-      )}, ${pgm.literal(p.season)}, ${pgm.literal(p.style)}, ${pgm.literal(
-        p.color
-      )}, ${pgm.literal(String(p.price))}::int, ${pgm.literal(p.image_url)})`
+       values (${sqlString(p.title)}, ${sqlString(p.description)}, ${sqlString(p.type)}, ${sqlString(
+        p.season
+      )}, ${sqlString(p.style)}, ${sqlString(p.color)}, ${Number(p.price)}, ${sqlString(
+        p.image_url
+      )})`
     );
   }
 };
