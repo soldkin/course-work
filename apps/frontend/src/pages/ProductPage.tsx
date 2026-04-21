@@ -2,7 +2,7 @@ import { Box, Button, Card, CardContent, CardMedia, Stack, TextField, Typography
 import { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
 import { apiFetch } from "../api";
-import { addToCart } from "../cart";
+import { addToCart, normalizeQuantity } from "../cart";
 
 type Product = {
   id: string;
@@ -20,6 +20,7 @@ export function ProductPage() {
   const { id } = useParams();
   const [item, setItem] = useState<Product | null>(null);
   const [qty, setQty] = useState(1);
+  const [added, setAdded] = useState(false);
 
   useEffect(() => {
     if (!id) return;
@@ -39,9 +40,9 @@ export function ProductPage() {
 
       <Card variant="outlined">
         {item.image_url ? (
-          <CardMedia component="img" height="320" image={item.image_url} alt={item.title} />
+          <CardMedia component="img" height="360" image={item.image_url} alt={item.title} />
         ) : (
-          <Box sx={{ height: 320, bgcolor: "grey.100" }} />
+          <Box sx={{ height: 360, bgcolor: "grey.100" }} />
         )}
         <CardContent>
           <Stack spacing={1.5}>
@@ -60,17 +61,19 @@ export function ProductPage() {
                 size="small"
                 label="Количество"
                 value={qty}
-                onChange={(e) => setQty(Math.max(1, Number(e.target.value || 1)))}
+                onChange={(e) => setQty(normalizeQuantity(e.target.value))}
                 inputMode="numeric"
                 sx={{ width: 160 }}
               />
               <Button
                 variant="contained"
                 onClick={() => {
-                  addToCart(item.id, qty);
+                  addToCart(item.id, normalizeQuantity(qty));
+                  setAdded(true);
+                  setTimeout(() => setAdded(false), 1200);
                 }}
               >
-                Добавить в корзину
+                {added ? "Добавлено!" : "Добавить в корзину"}
               </Button>
             </Stack>
           </Stack>

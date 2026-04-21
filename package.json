@@ -8,7 +8,9 @@
     "dev:backend": "npm run dev -w @app/backend",
     "dev:frontend": "npm run dev -w @app/frontend",
     "build": "npm run build -w @app/backend && npm run build -w @app/frontend",
-    "test": "npm test -w @app/backend && npm test -w @app/frontend"
+    "test": "npm test -w @app/backend && npm test -w @app/frontend",
+    "docker:prod": "docker compose up --build",
+    "docker:dev": "docker compose -f docker-compose.yml -f docker-compose.dev.yml up db migrate backend-dev frontend-dev"
   },
   "workspaces": [
     "apps/*"

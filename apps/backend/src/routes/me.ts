@@ -24,6 +24,13 @@ meRouter.put("/preferences", requireAuth, async (req, res) => {
   });
 
   const p = Body.parse(req.body ?? {});
+  if (
+    p.priceMin !== undefined &&
+    p.priceMax !== undefined &&
+    p.priceMin > p.priceMax
+  ) {
+    return res.status(400).json({ error: "INVALID_PRICE_RANGE" });
+  }
 
   const result = await pool.query(
     `insert into user_preferences (user_id, preferred_types, preferred_seasons, preferred_styles, preferred_colors, price_min, price_max)

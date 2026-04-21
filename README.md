@@ -44,6 +44,26 @@ docker compose up --build
 Frontend: `http://localhost:5173`  
 Backend: `http://localhost:4000/health`
 
+## Docker в режиме разработки (без полного rebuild)
+
+Чтобы изменения во frontend/backend применялись сразу (HMR/watch), запускайте compose с override:
+
+```bash
+docker compose -f docker-compose.yml -f docker-compose.dev.yml up db migrate backend-dev frontend-dev
+```
+
+В этом режиме:
+- frontend запускается в сервисе `frontend-dev` через `vite dev` внутри контейнера;
+- backend запускается в сервисе `backend-dev` через `tsx watch`;
+- код монтируется как volume, поэтому правки видны сразу без `docker compose up --build`.
+
+Если dev-режим не стартует из-за ошибки в `node_modules` volume (например `ENOTEMPTY`), выполните:
+
+```bash
+docker compose -f docker-compose.yml -f docker-compose.dev.yml down -v
+npm run docker:dev
+```
+
 ## Основные эндпоинты API
 
 - `POST /auth/register`, `POST /auth/login`

@@ -2,6 +2,7 @@ import express from "express";
 import cors from "cors";
 import helmet from "helmet";
 import morgan from "morgan";
+import { ZodError } from "zod";
 import { env } from "./env";
 import { authRouter } from "./routes/auth";
 import { productsRouter } from "./routes/products";
@@ -29,6 +30,20 @@ export function createApp() {
   app.use("/orders", ordersRouter);
   app.use("/me", meRouter);
   app.use("/admin", adminRouter);
+
+  app.use((err: unknown, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
+    if (err instanceof ZodError) {
+      return res.status(400).json({
+        error: "VALIDATION_ERROR",
+        details: err.issues.map((issue) => ({
+          path: issue.path.join("."),
+          message: issue.message
+        }))
+      });
+    }
+    console.error(err);
+    return res.status(500).json({ error: "INTERNAL_ERROR" });
+  });
 
   return app;
 }

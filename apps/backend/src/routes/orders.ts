@@ -34,12 +34,20 @@ ordersRouter.post("/", requireAuth, async (req, res) => {
   });
 
   const { items } = Body.parse(req.body);
+  const mergedItems = new Map<string, number>();
+  for (const item of items) {
+    mergedItems.set(item.productId, (mergedItems.get(item.productId) ?? 0) + item.quantity);
+  }
+  const normalizedItems = [...mergedItems.entries()].map(([productId, quantity]) => ({
+    productId,
+    quantity: Math.min(99, quantity)
+  }));
 
   const client = await pool.connect();
   try {
     await client.query("begin");
 
-    const ids = items.map((i) => i.productId);
+    const ids = normalizedItems.map((i) => i.productId);
     const productsRes = await client.query(
       `select id, price from products where id = any($1::uuid[])`,
       [ids]
@@ -52,14 +60,17 @@ ordersRouter.post("/", requireAuth, async (req, res) => {
       ])
     );
 
-    for (const it of items) {
+    for (const it of normalizedItems) {
       if (!priceById.has(it.productId)) {
         await client.query("rollback");
         return res.status(400).json({ error: "INVALID_PRODUCT", productId: it.productId });
       }
     }
 
-    const total = items.reduce((sum, it) => sum + priceById.get(it.productId)! * it.quantity, 0);
+    const total = normalizedItems.reduce(
+      (sum, it) => sum + priceById.get(it.productId)! * it.quantity,
+      0
+    );
 
     const orderRes = await client.query(
       `insert into orders (user_id, status, total_price)
@@ -69,7 +80,7 @@ ordersRouter.post("/", requireAuth, async (req, res) => {
     );
     const order = orderRes.rows[0] as { id: string };
 
-    for (const it of items) {
+    for (const it of normalizedItems) {
       const priceAtTime = priceById.get(it.productId)!;
       await client.query(
         `insert into order_items (order_id, product_id, quantity, price_at_time)

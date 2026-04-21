@@ -12,8 +12,16 @@ import {
 } from "@mui/material";
 import DeleteIcon from "@mui/icons-material/Delete";
 import { useEffect, useMemo, useState } from "react";
+import { Link as RouterLink } from "react-router-dom";
 import { apiFetch } from "../api";
-import { clearCart, loadCart, removeFromCart, saveCart, type CartItem } from "../cart";
+import {
+  clearCart,
+  loadCart,
+  normalizeQuantity,
+  removeFromCart,
+  saveCart,
+  type CartItem
+} from "../cart";
 import { useAuth } from "../auth";
 
 type Product = { id: string; title: string; price: number };
@@ -31,12 +39,21 @@ export function CartPage() {
 
   useEffect(() => {
     void (async () => {
-      const map = new Map<string, Product>();
-      for (const it of items) {
-        const data = await apiFetch<{ item: Product }>(`/products/${it.productId}`);
-        map.set(it.productId, data.item);
+      if (!items.length) {
+        setProducts(new Map());
+        return;
       }
-      setProducts(map);
+      try {
+        const rows = await Promise.all(
+          items.map(async (it) => {
+            const data = await apiFetch<{ item: Product }>(`/products/${it.productId}`);
+            return [it.productId, data.item] as const;
+          })
+        );
+        setProducts(new Map(rows));
+      } catch {
+        setError("Не удалось загрузить часть товаров в корзине.");
+      }
     })();
   }, [items]);
 
@@ -52,21 +69,42 @@ export function CartPage() {
       return;
     }
     try {
-      const body = { items: items.map((i) => ({ productId: i.productId, quantity: i.quantity })) };
+      const body = {
+        items: items.map((i) => ({
+          productId: i.productId,
+          quantity: normalizeQuantity(i.quantity)
+        }))
+      };
       await apiFetch("/orders", { method: "POST", body, token });
       clearCart();
       setItems([]);
       setProducts(new Map());
       setSuccess("Заказ создан.");
-    } catch (e: any) {
-      setError(e?.error ?? "Ошибка оформления заказа");
+    } catch (e: unknown) {
+      const message =
+        typeof e === "object" && e !== null && "error" in e && typeof e.error === "string"
+          ? e.error
+          : "Ошибка оформления заказа";
+      setError(message);
     }
   }
 
-  if (!items.length) return <Typography>Корзина пустая.</Typography>;
+  if (!items.length) {
+    return (
+      <Stack spacing={1}>
+        <Typography variant="h4" sx={{ fontWeight: 800 }}>
+          Корзина
+        </Typography>
+        <Typography sx={{ opacity: 0.75 }}>Корзина пока пустая. Добавьте товары из каталога.</Typography>
+        <Button variant="contained" component={RouterLink} to="/catalog" sx={{ width: "fit-content" }}>
+          Перейти в каталог
+        </Button>
+      </Stack>
+    );
+  }
 
   return (
-    <Stack spacing={2}>
+    <Stack spacing={2.5}>
       <Typography variant="h4" sx={{ fontWeight: 800 }}>
         Корзина
       </Typography>
@@ -74,7 +112,7 @@ export function CartPage() {
       {error && <Alert severity="error">{error}</Alert>}
       {success && <Alert severity="success">{success}</Alert>}
 
-      <List>
+      <List sx={{ bgcolor: "background.paper", borderRadius: 4, border: "1px solid", borderColor: "divider", p: 0 }}>
         {items.map((it) => {
           const p = products.get(it.productId);
           return (
@@ -100,7 +138,7 @@ export function CartPage() {
                   label="Кол-во"
                   value={it.quantity}
                   onChange={(e) => {
-                    const q = Math.max(1, Number(e.target.value || 1));
+                    const q = normalizeQuantity(e.target.value);
                     setItems((prev) =>
                       prev.map((x) => (x.productId === it.productId ? { ...x, quantity: q } : x))
                     );
@@ -115,9 +153,11 @@ export function CartPage() {
         })}
       </List>
 
-      <Typography sx={{ fontWeight: 800 }}>Итого: {total} ₽</Typography>
+      <Typography variant="h6" sx={{ fontWeight: 800 }}>
+        Итого: {total} ₽
+      </Typography>
 
-      <Button variant="contained" onClick={checkout}>
+      <Button variant="contained" onClick={checkout} size="large">
         Оформить заказ
       </Button>
     </Stack>

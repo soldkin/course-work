@@ -1,4 +1,5 @@
 import {
+  Alert,
   Box,
   Button,
   Card,
@@ -45,6 +46,7 @@ export function CatalogPage() {
   const { token } = useAuth();
   const [items, setItems] = useState<Product[]>([]);
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   const [type, setType] = useState<string[]>([]);
   const [season, setSeason] = useState<string[]>([]);
@@ -65,10 +67,17 @@ export function CatalogPage() {
   }, [type, season, style, color, priceMin, priceMax]);
 
   async function loadList() {
+    if (priceMin && priceMax && Number(priceMin) > Number(priceMax)) {
+      setError("Некорректный диапазон цены: \"от\" не может быть больше \"до\".");
+      return;
+    }
+    setError(null);
     setLoading(true);
     try {
       const data = await apiFetch<{ items: Product[] }>(queryPath);
       setItems(data.items);
+    } catch (e: any) {
+      setError(e?.error ?? "Не удалось загрузить каталог");
     } finally {
       setLoading(false);
     }
@@ -76,10 +85,13 @@ export function CatalogPage() {
 
   async function loadRecommendations() {
     if (!token) return;
+    setError(null);
     setLoading(true);
     try {
       const data = await apiFetch<{ items: Product[] }>("/products/recommendations", { token });
       setItems(data.items);
+    } catch (e: any) {
+      setError(e?.error ?? "Не удалось загрузить рекомендации");
     } finally {
       setLoading(false);
     }
@@ -110,7 +122,8 @@ export function CatalogPage() {
         }}
       >
         <Box>
-          <Stack spacing={2}>
+          <Stack spacing={2} sx={{ p: 2, borderRadius: 2, bgcolor: "background.paper", border: "1px solid", borderColor: "divider" }}>
+            {error && <Alert severity="error">{error}</Alert>}
             <FormControl fullWidth size="small">
               <InputLabel>Тип</InputLabel>
               <Select
@@ -197,13 +210,29 @@ export function CatalogPage() {
               inputMode="numeric"
             />
 
-            <Button variant="outlined" onClick={loadList} disabled={loading}>
+            <Button variant="outlined" onClick={loadList} disabled={loading} size="large">
               Применить
+            </Button>
+            <Button
+              variant="text"
+              onClick={() => {
+                setType([]);
+                setSeason([]);
+                setStyle([]);
+                setColor([]);
+                setPriceMin("");
+                setPriceMax("");
+                setError(null);
+              }}
+              disabled={loading}
+            >
+              Сбросить фильтры
             </Button>
             <Button
               variant="contained"
               onClick={loadRecommendations}
               disabled={!token || loading}
+              size="large"
             >
               Рекомендации (скоринг)
             </Button>
@@ -219,7 +248,7 @@ export function CatalogPage() {
             }}
           >
             {items.map((p) => (
-              <Card key={p.id} variant="outlined" sx={{ height: "100%" }}>
+              <Card key={p.id} variant="outlined" sx={{ height: "100%", transition: "transform 0.2s ease, box-shadow 0.2s ease", "&:hover": { transform: "translateY(-4px)" } }}>
                 <CardActionArea component={RouterLink} to={`/products/${p.id}`}>
                   {p.image_url ? (
                     <CardMedia component="img" height="160" image={p.image_url} alt={p.title} />
@@ -242,6 +271,9 @@ export function CatalogPage() {
                       <Typography variant="caption" sx={{ opacity: 0.7 }}>
                         {p.type} · {p.season} · {p.style} · {p.color}
                       </Typography>
+                      <Button variant="text" sx={{ mt: 0.5, p: 0, justifyContent: "flex-start" }}>
+                        Открыть карточку
+                      </Button>
                     </Stack>
                   </CardContent>
                 </CardActionArea>

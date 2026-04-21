@@ -15,6 +15,12 @@ function parseCsvList(v: unknown): string[] | undefined {
   return items.length ? items : undefined;
 }
 
+function parseIntParam(value?: string): number | undefined {
+  if (value === undefined) return undefined;
+  if (!/^\d+$/.test(value)) return undefined;
+  return Number(value);
+}
+
 productsRouter.get("/", async (req, res) => {
   const Query = z.object({
     type: z.string().optional(),
@@ -32,12 +38,22 @@ productsRouter.get("/", async (req, res) => {
   const seasons = parseCsvList(q.season);
   const styles = parseCsvList(q.style);
   const colors = parseCsvList(q.color);
-  const priceMin = q.priceMin ? Number(q.priceMin) : undefined;
-  const priceMax = q.priceMax ? Number(q.priceMax) : undefined;
-
-  const page = Math.max(1, q.page ? Number(q.page) : 1);
-  const limit = Math.min(50, Math.max(1, q.limit ? Number(q.limit) : 20));
+  const priceMin = parseIntParam(q.priceMin);
+  const priceMax = parseIntParam(q.priceMax);
+  const pageParam = parseIntParam(q.page);
+  const limitParam = parseIntParam(q.limit);
+  const page = Math.max(1, pageParam ?? 1);
+  const limit = Math.min(50, Math.max(1, limitParam ?? 20));
   const offset = (page - 1) * limit;
+  if (q.priceMin !== undefined && priceMin === undefined) {
+    return res.status(400).json({ error: "INVALID_PRICE_MIN" });
+  }
+  if (q.priceMax !== undefined && priceMax === undefined) {
+    return res.status(400).json({ error: "INVALID_PRICE_MAX" });
+  }
+  if (priceMin !== undefined && priceMax !== undefined && priceMin > priceMax) {
+    return res.status(400).json({ error: "INVALID_PRICE_RANGE" });
+  }
 
   const where: string[] = [];
   const params: any[] = [];
@@ -58,11 +74,11 @@ productsRouter.get("/", async (req, res) => {
     params.push(colors);
     where.push(`color = any($${params.length})`);
   }
-  if (Number.isFinite(priceMin)) {
+  if (priceMin !== undefined) {
     params.push(priceMin);
     where.push(`price >= $${params.length}`);
   }
-  if (Number.isFinite(priceMax)) {
+  if (priceMax !== undefined) {
     params.push(priceMax);
     where.push(`price <= $${params.length}`);
   }

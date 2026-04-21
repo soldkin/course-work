@@ -16,37 +16,70 @@ export function LoginPage() {
 
   async function submit() {
     setError(null);
+    const normalizedEmail = email.trim().toLowerCase();
+    if (!normalizedEmail || !password) {
+      setError("Заполните email и пароль.");
+      return;
+    }
+    if (mode === "register" && password.length < 8) {
+      setError("Пароль должен быть не короче 8 символов.");
+      return;
+    }
     try {
       const data = await apiFetch<AuthResp>(mode === "login" ? "/auth/login" : "/auth/register", {
         method: "POST",
-        body: { email, password }
+        body: { email: normalizedEmail, password }
       });
       setAuth({ token: data.token, user: data.user });
       nav("/catalog");
-    } catch (e: any) {
-      setError(e?.error ?? "Ошибка");
+    } catch (e) {
+      if (
+        typeof e === "object" &&
+        e !== null &&
+        Object.prototype.hasOwnProperty.call(e, "error")
+      ) {
+        const err = (e as { error?: string })?.error;
+        setError(typeof err === "string" && err.trim() !== "" ? err : "Ошибка");
+      } else {
+        setError("Ошибка");
+      }
     }
   }
 
   return (
-    <Paper variant="outlined" sx={{ p: 3, maxWidth: 520, mx: "auto" }}>
+    <Paper
+      variant="outlined"
+      sx={{
+        p: { xs: 2.5, md: 4 },
+        maxWidth: 520,
+        mx: "auto",
+        borderRadius: 2,
+        background: "linear-gradient(180deg, #ffffff 0%, #faf8ff 100%)"
+      }}
+    >
       <Stack spacing={2}>
         <Typography variant="h4" sx={{ fontWeight: 800 }}>
-          {mode === "login" ? "Вход" : "Регистрация"}
+          {mode === "login" ? "Авторизация" : "Регистрация"}
+        </Typography>
+        <Typography variant="body2" sx={{ opacity: 0.7 }}>
+          {mode === "login"
+            ? "Войдите, чтобы сохранять предпочтения и оформлять заказы."
+            : "Создайте аккаунт, чтобы получать персональные рекомендации."}
         </Typography>
 
         {error && <Alert severity="error">{error}</Alert>}
 
-        <TextField label="Email" value={email} onChange={(e) => setEmail(e.target.value)} />
+        <TextField label="Email" value={email} onChange={(e) => setEmail(e.target.value)} fullWidth />
         <TextField
           label="Пароль"
           type="password"
           value={password}
           onChange={(e) => setPassword(e.target.value)}
           helperText={mode === "register" ? "Минимум 8 символов" : undefined}
+          fullWidth
         />
 
-        <Button variant="contained" onClick={submit}>
+        <Button variant="contained" onClick={submit} size="large">
           {mode === "login" ? "Войти" : "Создать аккаунт"}
         </Button>
 
