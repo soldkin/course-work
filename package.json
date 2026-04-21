@@ -10,7 +10,13 @@
     "build": "npm run build -w @app/backend && npm run build -w @app/frontend",
     "test": "npm test -w @app/backend && npm test -w @app/frontend",
     "docker:prod": "docker compose up --build",
-    "docker:dev": "docker compose -f docker-compose.yml -f docker-compose.dev.yml up db migrate backend-dev frontend-dev"
+    "docker:prod:down": "docker compose down",
+    "docker:dev": "docker compose -f docker-compose.yml -f docker-compose.dev.yml up db migrate backend-dev frontend-dev",
+    "docker:dev:up": "docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d db migrate backend-dev frontend-dev",
+    "docker:dev:down": "docker compose -f docker-compose.yml -f docker-compose.dev.yml down",
+    "docker:dev:logs": "docker compose -f docker-compose.yml -f docker-compose.dev.yml logs --tail 120 backend-dev frontend-dev db migrate",
+    "docker:dev:ps": "docker compose -f docker-compose.yml -f docker-compose.dev.yml ps",
+    "docker:dev:reset": "docker compose -f docker-compose.yml -f docker-compose.dev.yml down -v --remove-orphans && docker network prune -f && docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d db migrate backend-dev frontend-dev"
   },
   "workspaces": [
     "apps/*"

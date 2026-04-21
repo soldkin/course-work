@@ -14,11 +14,7 @@ import {
 import { useState } from "react";
 import { apiFetch } from "../api";
 import { useAuth } from "../auth";
-
-const TYPES = ["tshirt", "hoodie", "coat", "dress", "sneakers"];
-const SEASONS = ["summer", "winter", "demi", "all"];
-const STYLES = ["casual", "classic", "street", "minimal", "sport"];
-const COLORS = ["black", "white", "beige", "red", "gray"];
+import { COLORS, SEASONS, STYLES, TYPES, labelColor, labelSeason, labelStyle, labelType } from "../catalogMeta";
 
 export function PreferencesPage() {
   const { token } = useAuth();
@@ -48,7 +44,7 @@ export function PreferencesPage() {
           priceMax: priceMax ? Number(priceMax) : undefined
         }
       });
-      setSuccess("Сохранено. Теперь откройте каталог и нажмите “Рекомендации”.");
+      setSuccess("Настройки сохранены.");
     } catch (e: any) {
       setError(e?.error ?? "Ошибка");
     }
@@ -61,7 +57,7 @@ export function PreferencesPage() {
           Предпочтения
         </Typography>
         <Typography variant="body2" sx={{ opacity: 0.8 }}>
-          Это входные данные для простого скоринга рекомендаций.
+          Необязательные настройки, которые помогут точнее подбирать товары.
         </Typography>
 
         {error && <Alert severity="error">{error}</Alert>}
@@ -77,14 +73,14 @@ export function PreferencesPage() {
             renderValue={(selected) => (
               <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: "wrap" }}>
                 {(selected as string[]).map((v) => (
-                  <Chip key={v} label={v} size="small" />
+                  <Chip key={v} label={labelType(v)} size="small" />
                 ))}
               </Stack>
             )}
           >
             {TYPES.map((v) => (
               <MenuItem key={v} value={v}>
-                {v}
+                {labelType(v)}
               </MenuItem>
             ))}
           </Select>
@@ -100,7 +96,7 @@ export function PreferencesPage() {
           >
             {SEASONS.map((v) => (
               <MenuItem key={v} value={v}>
-                {v}
+                {labelSeason(v)}
               </MenuItem>
             ))}
           </Select>
@@ -116,7 +112,7 @@ export function PreferencesPage() {
           >
             {STYLES.map((v) => (
               <MenuItem key={v} value={v}>
-                {v}
+                {labelStyle(v)}
               </MenuItem>
             ))}
           </Select>
@@ -132,7 +128,7 @@ export function PreferencesPage() {
           >
             {COLORS.map((v) => (
               <MenuItem key={v} value={v}>
-                {v}
+                {labelColor(v)}
               </MenuItem>
             ))}
           </Select>

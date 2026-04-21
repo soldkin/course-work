@@ -52,6 +52,12 @@ Backend: `http://localhost:4000/health`
 docker compose -f docker-compose.yml -f docker-compose.dev.yml up db migrate backend-dev frontend-dev
 ```
 
+Или через npm-скрипты:
+
+```bash
+npm run docker:dev:up
+```
+
 В этом режиме:
 - frontend запускается в сервисе `frontend-dev` через `vite dev` внутри контейнера;
 - backend запускается в сервисе `backend-dev` через `tsx watch`;
@@ -60,8 +66,15 @@ docker compose -f docker-compose.yml -f docker-compose.dev.yml up db migrate bac
 Если dev-режим не стартует из-за ошибки в `node_modules` volume (например `ENOTEMPTY`), выполните:
 
 ```bash
-docker compose -f docker-compose.yml -f docker-compose.dev.yml down -v
-npm run docker:dev
+npm run docker:dev:reset
+```
+
+Полезные команды:
+
+```bash
+npm run docker:dev:ps
+npm run docker:dev:logs
+npm run docker:dev:down
 ```
 
 ## Основные эндпоинты API
@@ -73,4 +86,11 @@ npm run docker:dev
 - `GET /products/recommendations` (требует токен)
 - `POST /orders` (оформление заказа, требует токен)
 - `GET /admin/orders` (требует роль `admin`)
+
+## Материалы для курсовой/диплома
+
+- `курсовые/mvp-scope.md` - зафиксированный MVP и ограничения.
+- `курсовые/diagram-pack.md` - комплект диаграмм (Use Case, ER, Sequence, State).
+- `курсовые/kpi-and-economics.md` - KPI, методика замеров и экономическое обоснование.
+- `курсовые/practical-chapter-template.md` - шаблон практической главы с привязкой к коду.
 

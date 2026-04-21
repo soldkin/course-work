@@ -7,8 +7,7 @@ export function Layout() {
   const navItems = [
     { to: "/catalog", label: "Каталог" },
     { to: "/cart", label: "Корзина" },
-    ...(user ? [{ to: "/preferences", label: "Предпочтения" }] : []),
-    ...(user?.role === "admin" ? [{ to: "/admin/orders", label: "Админ" }] : [])
+    ...(user?.role === "admin" ? [{ to: "/admin/orders", label: "Панель управления" }] : [])
   ];
 
   return (

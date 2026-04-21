@@ -20,19 +20,14 @@ export function HomePage() {
           />
           <Typography variant="h3">Подбор одежды под ваш стиль и бюджет</Typography>
           <Typography sx={{ opacity: 0.9 }}>
-            Сохраняйте предпочтения, фильтруйте каталог и собирайте корзину за пару минут.
+            Фильтруйте каталог, находите подходящие образы и оформляйте заказ за пару минут.
           </Typography>
           <Stack direction={{ xs: "column", sm: "row" }} spacing={1.5}>
             <Button variant="contained" color="secondary" component={RouterLink} to="/catalog">
               Перейти в каталог
             </Button>
-            <Button
-              variant="outlined"
-              component={RouterLink}
-              to="/preferences"
-              sx={{ color: "white", borderColor: "rgba(255,255,255,0.6)" }}
-            >
-              Настроить предпочтения
+            <Button variant="outlined" component={RouterLink} to="/cart" sx={{ color: "white", borderColor: "rgba(255,255,255,0.6)" }}>
+              Перейти в корзину
             </Button>
           </Stack>
         </Stack>
@@ -47,7 +42,7 @@ export function HomePage() {
       >
         {[
           { title: "Умные фильтры", desc: "Быстрый поиск по типу, сезону, стилю, цвету и цене." },
-          { title: "Персональные рекомендации", desc: "Система скоринга показывает релевантные товары." },
+          { title: "Подбор для вас", desc: "Рекомендуем товары на основе действий и выбранных параметров." },
           { title: "Быстрое оформление", desc: "Удобная корзина и заказ в несколько кликов." }
         ].map((item) => (
           <Card key={item.title} variant="outlined">

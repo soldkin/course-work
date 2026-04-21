@@ -2,6 +2,7 @@ import { Router } from "express";
 import { z } from "zod";
 import { requireAuth, type AuthedRequest } from "../auth/middleware";
 import { pool } from "../db/pool";
+import { mergeOrderItems } from "../utils/orders";
 
 export const ordersRouter = Router();
 
@@ -34,14 +35,7 @@ ordersRouter.post("/", requireAuth, async (req, res) => {
   });
 
   const { items } = Body.parse(req.body);
-  const mergedItems = new Map<string, number>();
-  for (const item of items) {
-    mergedItems.set(item.productId, (mergedItems.get(item.productId) ?? 0) + item.quantity);
-  }
-  const normalizedItems = [...mergedItems.entries()].map(([productId, quantity]) => ({
-    productId,
-    quantity: Math.min(99, quantity)
-  }));
+  const normalizedItems = mergeOrderItems(items);
 
   const client = await pool.connect();
   try {

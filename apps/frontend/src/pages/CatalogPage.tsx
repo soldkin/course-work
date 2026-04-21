@@ -19,6 +19,17 @@ import { useEffect, useMemo, useState } from "react";
 import { Link as RouterLink } from "react-router-dom";
 import { apiFetch } from "../api";
 import { useAuth } from "../auth";
+import {
+  COLORS,
+  SEASONS,
+  STYLES,
+  TYPES,
+  labelColor,
+  labelSeason,
+  labelStyle,
+  labelType,
+  productImageFallback
+} from "../catalogMeta";
 
 type Product = {
   id: string;
@@ -32,11 +43,6 @@ type Product = {
   image_url?: string | null;
   score?: number;
 };
-
-const TYPES = ["tshirt", "hoodie", "coat", "dress", "sneakers"];
-const SEASONS = ["summer", "winter", "demi", "all"];
-const STYLES = ["casual", "classic", "street", "minimal", "sport"];
-const COLORS = ["black", "white", "beige", "red", "gray"];
 
 function toQuery(list: string[]) {
   return list.join(",");
@@ -75,6 +81,7 @@ export function CatalogPage() {
     setLoading(true);
     try {
       const data = await apiFetch<{ items: Product[] }>(queryPath);
+      console.log(data.items);
       setItems(data.items);
     } catch (e: any) {
       setError(e?.error ?? "Не удалось загрузить каталог");
@@ -109,7 +116,7 @@ export function CatalogPage() {
           Каталог одежды
         </Typography>
         <Typography variant="body2" sx={{ opacity: 0.8 }}>
-          Фильтры работают через SQL, рекомендации — через простой скоринг.
+          Подберите вещи по стилю, сезону и бюджету.
         </Typography>
       </Box>
 
@@ -134,14 +141,14 @@ export function CatalogPage() {
                 renderValue={(selected) => (
                   <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: "wrap" }}>
                     {(selected as string[]).map((v) => (
-                      <Chip key={v} label={v} size="small" />
+                      <Chip key={v} label={labelType(v)} size="small" />
                     ))}
                   </Stack>
                 )}
               >
                 {TYPES.map((v) => (
                   <MenuItem key={v} value={v}>
-                    {v}
+                    {labelType(v)}
                   </MenuItem>
                 ))}
               </Select>
@@ -157,7 +164,7 @@ export function CatalogPage() {
               >
                 {SEASONS.map((v) => (
                   <MenuItem key={v} value={v}>
-                    {v}
+                    {labelSeason(v)}
                   </MenuItem>
                 ))}
               </Select>
@@ -173,7 +180,7 @@ export function CatalogPage() {
               >
                 {STYLES.map((v) => (
                   <MenuItem key={v} value={v}>
-                    {v}
+                    {labelStyle(v)}
                   </MenuItem>
                 ))}
               </Select>
@@ -189,7 +196,7 @@ export function CatalogPage() {
               >
                 {COLORS.map((v) => (
                   <MenuItem key={v} value={v}>
-                    {v}
+                    {labelColor(v)}
                   </MenuItem>
                 ))}
               </Select>
@@ -234,7 +241,7 @@ export function CatalogPage() {
               disabled={!token || loading}
               size="large"
             >
-              Рекомендации (скоринг)
+              Подобрать для меня
             </Button>
           </Stack>
         </Box>
@@ -250,26 +257,26 @@ export function CatalogPage() {
             {items.map((p) => (
               <Card key={p.id} variant="outlined" sx={{ height: "100%", transition: "transform 0.2s ease, box-shadow 0.2s ease", "&:hover": { transform: "translateY(-4px)" } }}>
                 <CardActionArea component={RouterLink} to={`/products/${p.id}`}>
-                  {p.image_url ? (
-                    <CardMedia component="img" height="160" image={p.image_url} alt={p.title} />
-                  ) : (
-                    <Box sx={{ height: 160, bgcolor: "grey.100" }} />
-                  )}
+                  <CardMedia
+                    component="img"
+                    height="160"
+                    image={p.image_url || productImageFallback(p.type)}
+                    alt={p.title}
+                  />
                   <CardContent>
                     <Stack spacing={0.5}>
                       <Stack direction="row" sx={{ justifyContent: "space-between", gap: 1 }}>
                         <Typography variant="subtitle1" sx={{ fontWeight: 700 }}>
                           {p.title}
                         </Typography>
-                        {typeof p.score === "number" && (
-                          <Chip label={`score ${p.score}`} size="small" />
-                        )}
+                        {typeof p.score === "number" && <Chip label="Для вас" size="small" />}
                       </Stack>
                       <Typography variant="body2" sx={{ opacity: 0.8 }}>
                         {p.price} ₽
                       </Typography>
                       <Typography variant="caption" sx={{ opacity: 0.7 }}>
-                        {p.type} · {p.season} · {p.style} · {p.color}
+                        {labelType(p.type)} · {labelSeason(p.season)} · {labelStyle(p.style)} ·{" "}
+                        {labelColor(p.color)}
                       </Typography>
                       <Button variant="text" sx={{ mt: 0.5, p: 0, justifyContent: "flex-start" }}>
                         Открыть карточку

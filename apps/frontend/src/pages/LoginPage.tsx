@@ -6,6 +6,13 @@ import { useAuth, type User } from "../auth";
 
 type AuthResp = { user: User; token: string };
 
+export function validateAuthInput(mode: "login" | "register", email: string, password: string) {
+  const normalizedEmail = email.trim().toLowerCase();
+  if (!normalizedEmail || !password) return "Заполните email и пароль.";
+  if (mode === "register" && password.length < 8) return "Пароль должен быть не короче 8 символов.";
+  return null;
+}
+
 export function LoginPage() {
   const { setAuth } = useAuth();
   const nav = useNavigate();
@@ -17,12 +24,9 @@ export function LoginPage() {
   async function submit() {
     setError(null);
     const normalizedEmail = email.trim().toLowerCase();
-    if (!normalizedEmail || !password) {
-      setError("Заполните email и пароль.");
-      return;
-    }
-    if (mode === "register" && password.length < 8) {
-      setError("Пароль должен быть не короче 8 символов.");
+    const validationError = validateAuthInput(mode, email, password);
+    if (validationError) {
+      setError(validationError);
       return;
     }
     try {

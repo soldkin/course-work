@@ -1,8 +1,9 @@
-import { Box, Button, Card, CardContent, CardMedia, Stack, TextField, Typography } from "@mui/material";
+import { Button, Card, CardContent, CardMedia, Stack, TextField, Typography } from "@mui/material";
 import { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
 import { apiFetch } from "../api";
 import { addToCart, normalizeQuantity } from "../cart";
+import { labelColor, labelSeason, labelStyle, labelType, productImageFallback } from "../catalogMeta";
 
 type Product = {
   id: string;
@@ -39,18 +40,20 @@ export function ProductPage() {
       </Typography>
 
       <Card variant="outlined">
-        {item.image_url ? (
-          <CardMedia component="img" height="360" image={item.image_url} alt={item.title} />
-        ) : (
-          <Box sx={{ height: 360, bgcolor: "grey.100" }} />
-        )}
+        <CardMedia
+          component="img"
+          height="360"
+          image={item.image_url || productImageFallback(item.type)}
+          alt={item.title}
+        />
         <CardContent>
           <Stack spacing={1.5}>
             <Typography variant="body1" sx={{ opacity: 0.9 }}>
               {item.description}
             </Typography>
             <Typography variant="body2" sx={{ opacity: 0.8 }}>
-              {item.type} · {item.season} · {item.style} · {item.color}
+              {labelType(item.type)} · {labelSeason(item.season)} · {labelStyle(item.style)} ·{" "}
+              {labelColor(item.color)}
             </Typography>
             <Typography variant="h6" sx={{ fontWeight: 800 }}>
               {item.price} ₽

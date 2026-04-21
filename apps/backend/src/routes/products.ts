@@ -3,6 +3,7 @@ import { z } from "zod";
 import { pool } from "../db/pool";
 import { requireAuth, type AuthedRequest } from "../auth/middleware";
 import { scoreProduct } from "../recommend/score";
+import { parseIntParam } from "../utils/query";
 
 export const productsRouter = Router();
 
@@ -13,12 +14,6 @@ function parseCsvList(v: unknown): string[] | undefined {
     .map((s) => s.trim())
     .filter(Boolean);
   return items.length ? items : undefined;
-}
-
-function parseIntParam(value?: string): number | undefined {
-  if (value === undefined) return undefined;
-  if (!/^\d+$/.test(value)) return undefined;
-  return Number(value);
 }
 
 productsRouter.get("/", async (req, res) => {
@@ -118,6 +113,15 @@ productsRouter.get("/recommendations", requireAuth, async (req, res) => {
       }
     | undefined;
 
+  const historyRes = await pool.query(
+    `select p.type, p.season, p.style, p.color
+     from order_items oi
+     join orders o on o.id = oi.order_id
+     join products p on p.id = oi.product_id
+     where o.user_id = $1`,
+    [userId]
+  );
+
   const productsRes = await pool.query(
     `select id, title, description, type, season, style, color, price, image_url
      from products
@@ -129,6 +133,12 @@ productsRouter.get("/recommendations", requireAuth, async (req, res) => {
   const seasons = new Set((pref?.preferred_seasons ?? []) as string[]);
   const styles = new Set((pref?.preferred_styles ?? []) as string[]);
   const colors = new Set((pref?.preferred_colors ?? []) as string[]);
+  for (const row of historyRes.rows as Array<{ type: string; season: string; style: string; color: string }>) {
+    types.add(row.type);
+    seasons.add(row.season);
+    styles.add(row.style);
+    colors.add(row.color);
+  }
 
   const priceMin = pref?.price_min ?? null;
   const priceMax = pref?.price_max ?? null;
